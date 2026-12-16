@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!--
+      すべてのプロジェクトで使うアナライザー（MIT ライセンス）。
+      バージョンは、導入するときの最新の安定版にする。
+    -->
+    <GlobalPackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- プロジェクトで使うパッケージは、ここに PackageVersion を追加する -->
+  </ItemGroup>
+</Project>

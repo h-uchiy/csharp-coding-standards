@@ -1,0 +1,336 @@
+# プロファイル（不具合修正用）の元データ。
+#
+# build.py は、プロジェクトの LangVersion・TargetFramework・参照から、各行の when を判定し、
+# 成り立つ行の guide を、そのプロジェクトのプロファイルに書く。
+# 不具合修正用の本体は、C# 7.0・.NET Framework 4.0 で使える書き方だけで書いているので、
+# ここには「それより新しい環境で、追加で使える（使うべき）書き方」だけを書く。
+#
+# when: 条件の組の配列。いずれかの組が成り立てばよい（OR）。組の中の条件は、すべて成り立つ必要がある（AND）。
+#   cs>=8.0          C# の言語バージョン
+#   netfx>=4.5       .NET Framework のバージョン（.NET Framework のプロジェクトだけで成り立つ）
+#   netfx<4.5        同上
+#   net>=6 / net<10  .NET（.NET 5 以降）のバージョン（.NET のプロジェクトだけで成り立つ）
+#   netstandard>=2.0 .NET Standard のバージョン
+#   pkg:名前         PackageReference・packages.config の参照（末尾の * は前方一致）
+#   ref:名前         旧形式の .csproj の <Reference Include="名前">（GAC・フレームワークのアセンブリ）
+#   type:名前        プロジェクトのソースで定義している型（例: 自前の IsExternalInit）
+#
+# section: プロファイルの中で、規約のどの節の補足として書くか。
+# test: tools/verify_features.py が、cs の最小バージョンでコンパイルでき、1つ前のバージョンでできないことを確かめるコード。
+#       クラスの中に置く。toplevel = true の場合は、名前空間の直下に置く。
+
+# ---------------------------------------------------------------------------
+# 構文（C# のバージョン）
+# ---------------------------------------------------------------------------
+
+[[syntax]]
+id = "tuple"
+section = "2.5"
+when = [
+  ["cs>=7.0", "netfx>=4.7"],
+  ["cs>=7.0", "net>=6"],
+  ["cs>=7.0", "netstandard>=2.0"],
+  ["cs>=7.0", "pkg:System.ValueTuple"],
+]
+guide = "複数の値は名前付きタプル `(int Count, string Name)` で返し、分解（`var (count, name) = ...;`）で受ける。`Tuple<T1, T2>`・`Item1`、複数の値のための `out` 引数を新たに使わない。"
+test = "(int Count, string Name) M() => (1, \"a\");"
+
+[[syntax]]
+id = "default_literal"
+section = "6"
+when = [["cs>=7.1"]]
+guide = "型が文脈から明らかな場合は、`default(T)` ではなく `default`。"
+test = "int M() => default;"
+
+[[syntax]]
+id = "readonly_struct"
+section = "6"
+when = [["cs>=7.2"]]
+guide = "新しく書く、変更しない構造体は `readonly struct`。"
+test = "readonly struct S { public S(int x) { X = x; } public int X { get; } }"
+
+[[syntax]]
+id = "switch_expression"
+section = "2.5"
+when = [["cs>=8.0"]]
+guide = "1つの値を定数・パターンで分岐して値を決めるときは、値を返すローカル関数ではなく `switch` 式。列挙型の `switch` 式は、すべてのメンバーと、例外をスローする `_` を書く（4.4）。"
+test = "int M(int x) => x switch { 0 => 1, _ => 2 };"
+
+[[syntax]]
+id = "property_pattern"
+section = "6"
+when = [["cs>=8.0"]]
+guide = "複数のプロパティの条件は、プロパティパターン（`obj is Customer { IsActive: true } customer`）。"
+test = "bool M(object o) => o is string { Length: 1 };"
+
+[[syntax]]
+id = "using_declaration"
+section = "6.6"
+when = [["cs>=8.0"]]
+guide = "スコープの末尾まで使う `IDisposable` は `using` 宣言（`using var stream = ...;`）。"
+test = "void M() { using var s = new System.IO.MemoryStream(); }"
+
+[[syntax]]
+id = "static_local_function"
+section = "6"
+when = [["cs>=8.0"]]
+guide = "外側の変数をキャプチャしないローカル関数に `static` を付ける。"
+test = "int M() { return F(); static int F() => 1; }"
+
+[[syntax]]
+id = "index_range"
+section = "6"
+when = [
+  ["cs>=8.0", "net>=6"],
+  ["cs>=8.0", "netstandard>=2.1"],
+  ["cs>=8.0", "pkg:PolySharp"],
+  ["cs>=8.0", "type:System.Index"],
+]
+guide = "末尾からの要素・範囲はインデックスと範囲（`items[^1]`、`text[..3]`）。"
+test = "char M(string s) => s[^1];"
+
+[[syntax]]
+id = "async_streams"
+section = "3"
+when = [
+  ["cs>=8.0", "net>=6"],
+  ["cs>=8.0", "netstandard>=2.1"],
+  ["cs>=8.0", "pkg:Microsoft.Bcl.AsyncInterfaces"],
+]
+guide = "非同期に順次得られるデータは `IAsyncEnumerable<T>`・`await foreach` で扱う。`IAsyncDisposable` は `await using`。"
+test = "async System.Collections.Generic.IAsyncEnumerable<int> M() { await System.Threading.Tasks.Task.Yield(); yield return 1; }"
+
+[[syntax]]
+id = "not_pattern"
+section = "4.1"
+when = [["cs>=9.0"]]
+guide = "null でないことの判定は `is not null`（`!(x is null)` の代わり）。範囲の判定は関係パターン・論理パターン（`code is >= 200 and < 300`）。"
+test = "bool M(object o, int c) => o is not null && c is >= 1 and < 3;"
+
+[[syntax]]
+id = "record"
+section = "6"
+when = [
+  ["cs>=9.0", "net>=6"],
+  ["cs>=9.0", "pkg:PolySharp"],
+  ["cs>=9.0", "type:System.Runtime.CompilerServices.IsExternalInit"],
+]
+guide = "新しく書く、データを運ぶ型（DTO・値オブジェクト・キーにする型）は `record`。一部を変えたコピーは `with` 式。初期化後に変えないプロパティは `init`。既存のクラスを `record` に変えない。"
+test = "record R(int X); R M() => new R(1) with { X = 2 };"
+
+[[syntax]]
+id = "target_typed_new"
+section = "6"
+when = [["cs>=9.0"]]
+guide = "フィールド・プロパティの初期化と、型を書いたローカル変数は、ターゲット型の `new()`（`private readonly Dictionary<string, Device> _devices = new();`）。左辺と右辺に同じ型名を書かない。"
+test = "System.Collections.Generic.List<int> _x = new();"
+
+[[syntax]]
+id = "static_lambda"
+section = "6"
+when = [["cs>=9.0"]]
+guide = "外側の変数をキャプチャしないラムダに `static` を付ける。"
+test = "System.Func<int> M() => static () => 1;"
+
+[[syntax]]
+id = "extended_property_pattern"
+section = "6"
+when = [["cs>=10.0"]]
+guide = "入れ子のプロパティの条件は、拡張プロパティパターン（`{ Orders.Count: > 0 }`）。"
+test = "bool M(System.Exception e) => e is { InnerException.Message.Length: > 0 };"
+
+[[syntax]]
+id = "record_struct"
+section = "6"
+when = [
+  ["cs>=10.0", "net>=6"],
+  ["cs>=10.0", "pkg:PolySharp"],
+  ["cs>=10.0", "type:System.Runtime.CompilerServices.IsExternalInit"],
+]
+guide = "小さな値のデータは `readonly record struct`。"
+test = "readonly record struct P(int X);"
+
+[[syntax]]
+id = "raw_string"
+section = "6"
+when = [["cs>=11.0"]]
+guide = "複数行・エスケープの多い文字列（JSON、SQL、正規表現、パス）は、逐語的文字列ではなく生文字列リテラル（`\"\"\"...\"\"\"`）。"
+test = "string M() => \"\"\"a\"b\"\"\";"
+
+[[syntax]]
+id = "list_pattern"
+section = "6"
+when = [
+  ["cs>=11.0", "net>=6"],
+  ["cs>=11.0", "netstandard>=2.1"],
+  ["cs>=11.0", "pkg:PolySharp"],
+  ["cs>=11.0", "type:System.Index"],
+]
+guide = "配列・リストの形に依存する判定は、リストパターン（`[var first, .., var last]`）。"
+test = "bool M(int[] a) => a is [1, ..];"
+
+[[syntax]]
+id = "required"
+section = "6"
+when = [
+  ["cs>=11.0", "net>=7"],
+  ["cs>=11.0", "pkg:PolySharp"],
+]
+guide = "オブジェクト初期化子で必ず設定させるプロパティは `required`。"
+test = "class C { public required int X { get; init; } }"
+
+[[syntax]]
+id = "collection_expression"
+section = "3"
+when = [["cs>=12.0"]]
+guide = "要素を列挙するだけの固定のコレクションと、空のコレクションはコレクション式（`[1, 2, 3]`、`[]`）。"
+test = "int[] M() => [1, 2];"
+
+[[syntax]]
+id = "primary_constructor"
+section = "2"
+when = [["cs>=12.0"]]
+guide = "プライマリコンストラクターを使う場合は、引数に代入しない（`class` の引数は変更可能な変数としてキャプチャされる）。値を保持するなら `private readonly` フィールドに受ける。"
+test = "class C(int x) { public int X => x; }"
+
+[[syntax]]
+id = "field_keyword"
+section = "6"
+when = [["cs>=14.0"]]
+guide = "検証・通知のためだけのバッキングフィールドを宣言せず、`field` キーワードを使う。"
+test = "int P { get; set => field = value; }"
+
+[[syntax]]
+id = "extension_block"
+section = "6"
+when = [["cs>=14.0"]]
+guide = "新しく書く拡張メンバーは `extension` ブロック。"
+test = "static class E { extension(int i) { public int Twice() => i * 2; } }"
+toplevel = true
+
+# ---------------------------------------------------------------------------
+# API（TargetFramework とパッケージ）
+# ---------------------------------------------------------------------------
+
+[[api]]
+id = "async_await"
+section = "6.5"
+when = [
+  ["netfx>=4.5"],
+  ["net>=6"],
+  ["netstandard>=2.0"],
+  ["pkg:Microsoft.Bcl.Async"],
+]
+guide = "`async`/`await` を使える。新しく書く時間のかかる非同期メソッドは `CancellationToken` を最後の引数で受けて呼び出し先に渡し、名前を `Async` で終える。"
+fallback = "`async`/`await` を使わない。非同期処理は既存のコードの方法（`Task.ContinueWith`、`BackgroundWorker` 等）に合わせる。"
+
+[[api]]
+id = "bcl_async_taskex"
+section = "6.5"
+when = [["pkg:Microsoft.Bcl.Async", "netfx<4.5"]]
+guide = "`Task.Run`・`Task.Delay`・`Task.WhenAll` は .NET Framework 4.0 にないため、Microsoft.Bcl.Async の `TaskEx.Run`・`TaskEx.Delay`・`TaskEx.WhenAll` を使う。"
+
+[[api]]
+id = "readonly_collections"
+section = "4.3"
+when = [["netfx>=4.5"], ["net>=6"], ["netstandard>=2.0"]]
+guide = "変更させないコレクションは `IReadOnlyList<T>`・`IReadOnlyCollection<T>`・`IReadOnlyDictionary<TKey, TValue>` で公開し、返す。"
+fallback = "`IReadOnlyList<T>` 等はない。変更させないコレクションは `IEnumerable<T>` か `ReadOnlyCollection<T>` で公開する。"
+
+[[api]]
+id = "caller_member_name"
+section = "6"
+when = [["netfx>=4.5"], ["net>=6"], ["netstandard>=2.0"], ["pkg:Microsoft.Bcl"]]
+guide = "呼び出し元のメンバー名を受け取る引数は `[CallerMemberName]`。"
+
+[[api]]
+id = "array_empty"
+section = "3"
+when = [["netfx>=4.6"], ["net>=6"], ["netstandard>=2.0"]]
+guide = "空の配列は `Array.Empty<T>()`（コレクション式が使える場合は `[]`）。"
+
+[[api]]
+id = "to_hashset"
+section = "3"
+when = [["netfx>=4.7.2"], ["net>=6"], ["netstandard>=2.1"]]
+guide = "`HashSet<T>` は `query.ToHashSet()` で作る。"
+
+[[api]]
+id = "immutable"
+section = "3"
+when = [["net>=6"], ["pkg:System.Collections.Immutable"]]
+guide = "不変のコレクションが必要なら `ImmutableArray<T>` 等（`ToImmutableArray()`）を使ってよい。"
+
+[[api]]
+id = "throw_if_null"
+section = "4.2"
+when = [["net>=6"]]
+guide = "null の検証は `ArgumentNullException.ThrowIfNull(arg)`。"
+
+[[api]]
+id = "linq_net6"
+section = "6"
+when = [["net>=6"]]
+guide = "目的に合った LINQ のメソッドを使う: `MaxBy`・`MinBy`（最大・最小の要素）、`DistinctBy`（キーで重複除去）、`Chunk`（一定数ごとに分割）、`FirstOrDefault(predicate, defaultValue)`。"
+
+[[api]]
+id = "net7_helpers"
+section = "4"
+when = [["net>=7"]]
+guide = "空文字列の検証は `ArgumentException.ThrowIfNullOrEmpty(arg)`。列挙型の `switch` の想定外の値は `UnreachableException` をスローする（`InvalidOperationException` の代わり）。"
+
+[[api]]
+id = "net8_helpers"
+section = "4.2"
+when = [["net>=8"]]
+guide = "空白・範囲の検証は `ArgumentException.ThrowIfNullOrWhiteSpace`、`ArgumentOutOfRangeException.ThrowIfNegative`・`ThrowIfGreaterThan` 等。"
+
+[[api]]
+id = "linq_net9"
+section = "6"
+when = [["net>=9"]]
+guide = "キーごとの件数・集計は `CountBy`・`AggregateBy`、要素と添字は `Index()`。"
+
+[[api]]
+id = "lock_type"
+section = "6.5"
+when = [["net>=9", "cs>=13.0"]]
+guide = "新しく書くロック用のオブジェクトは `private readonly Lock _lock = new();`（`System.Threading.Lock`）。"
+
+[[api]]
+id = "async_linq_net10"
+section = "3"
+when = [["net>=10"]]
+guide = "`IAsyncEnumerable<T>` は標準の `System.Linq.AsyncEnumerable`（`Where`・`Select`・`ToListAsync` 等）で集める。`System.Linq.Async` を新たに参照しない。"
+
+[[api]]
+id = "system_linq_async"
+section = "3"
+when = [
+  ["pkg:System.Linq.Async", "netfx>=4.0"],
+  ["pkg:System.Linq.Async", "net<10"],
+  ["pkg:System.Linq.Async", "netstandard>=2.0"],
+]
+guide = "`IAsyncEnumerable<T>` は、プロジェクトが参照している System.Linq.Async で集める。非同期のラムダは `Select` ではなく `SelectAwait`・`WhereAwait` に渡す。"
+
+# ---------------------------------------------------------------------------
+# データアクセス（参照しているライブラリ）
+# ---------------------------------------------------------------------------
+
+[[data_access]]
+id = "efcore"
+when = [["pkg:Microsoft.EntityFrameworkCore*"]]
+skill = "csharp-efcore"
+guide = "EF Core のクエリは `csharp-efcore` を読む。"
+
+[[data_access]]
+id = "ef6"
+when = [["pkg:EntityFramework"], ["ref:System.Data.Entity"]]
+skill = "csharp-ef6"
+guide = "Entity Framework（4〜6）のクエリは `csharp-ef6` を読む。"
+
+[[data_access]]
+id = "linq_to_sql"
+when = [["ref:System.Data.Linq"]]
+skill = "csharp-linq-to-sql"
+guide = "LINQ to SQL のクエリは `csharp-linq-to-sql` を読む。"

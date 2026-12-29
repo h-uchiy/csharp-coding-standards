@@ -1,0 +1,126 @@
+# コーディング規約（新規開発用）の規則のうち、アナライザーで検出できるもの。
+# プロジェクトの既存の .editorconfig がある場合は、[*.cs] のセクションに追記する。
+# 重大度は warning にする。ビルドの警告を残したままコードを出力しない（規約の本体による）。
+
+root = true
+
+[*.cs]
+
+#### 規約 6.2: 宣言の左辺と右辺に同じ型名を書かない ####
+# ローカル変数: 右辺に型名がある場合は var（IDE0007）
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_for_built_in_types = false
+csharp_style_var_elsewhere = false
+dotnet_diagnostic.IDE0007.severity = warning
+dotnet_diagnostic.IDE0008.severity = none
+# フィールド・プロパティ・型を書いたローカル変数: ターゲット型の new()（IDE0090）
+csharp_style_implicit_object_creation_when_type_is_apparent = true
+dotnet_diagnostic.IDE0090.severity = warning
+
+#### 規約 6.2: ファイルスコープ名前空間・static ローカル関数・readonly フィールド ####
+csharp_style_namespace_declarations = file_scoped
+dotnet_diagnostic.IDE0161.severity = warning
+csharp_prefer_static_local_function = true
+dotnet_diagnostic.IDE0062.severity = warning
+dotnet_style_readonly_field = true
+dotnet_diagnostic.IDE0044.severity = warning
+
+#### 規約 2章: 再代入の代わりの書き方 ####
+# if / else での代入・return を条件演算子に（IDE0045・IDE0046）
+dotnet_style_prefer_conditional_expression_over_assignment = true
+dotnet_style_prefer_conditional_expression_over_return = true
+dotnet_diagnostic.IDE0045.severity = warning
+dotnet_diagnostic.IDE0046.severity = warning
+# switch 文を switch 式に（IDE0066）
+csharp_style_prefer_switch_expression = true
+dotnet_diagnostic.IDE0066.severity = warning
+# 使われない値の代入（IDE0059）
+csharp_style_unused_value_assignment_preference = discard_variable
+dotnet_diagnostic.IDE0059.severity = warning
+
+#### 規約 4.4: 分岐の網羅（列挙型の switch に、すべてのメンバーを書く） ####
+dotnet_diagnostic.IDE0010.severity = warning
+dotnet_diagnostic.IDE0072.severity = warning
+
+#### 規約 6.1・6.7: パターンマッチング ####
+csharp_style_pattern_matching_over_as_with_null_check = true
+csharp_style_pattern_matching_over_is_with_cast_check = true
+csharp_style_prefer_pattern_matching = true
+csharp_style_prefer_not_pattern = true
+dotnet_diagnostic.IDE0019.severity = warning
+dotnet_diagnostic.IDE0020.severity = warning
+dotnet_diagnostic.IDE0078.severity = warning
+dotnet_diagnostic.IDE0083.severity = warning
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true
+dotnet_diagnostic.IDE0041.severity = warning
+
+#### 規約 3章・6.4・6.7: コレクション式、インデックスと範囲 ####
+dotnet_style_prefer_collection_expression = when_types_loosely_match
+dotnet_diagnostic.IDE0028.severity = warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0302.severity = warning
+dotnet_diagnostic.IDE0303.severity = warning
+dotnet_diagnostic.IDE0304.severity = warning
+# IDE0305 は ToArray()・ToList() を [.. query] に書き換えさせる。
+# 規約 6.4.2 ではマテリアライズを ToArray() で書くため、使わない。
+dotnet_diagnostic.IDE0305.severity = none
+csharp_style_prefer_index_operator = true
+csharp_style_prefer_range_operator = true
+dotnet_diagnostic.IDE0056.severity = warning
+dotnet_diagnostic.IDE0057.severity = warning
+
+#### 規約 6.6: using 宣言 ####
+csharp_prefer_simple_using_statement = true
+dotnet_diagnostic.IDE0063.severity = warning
+
+#### 規約 6.3: 文字列の比較で StringComparison を明示する ####
+dotnet_diagnostic.CA1307.severity = warning
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+
+#### 規約 6.4: 件数の判定、複数回の列挙 ####
+dotnet_diagnostic.CA1827.severity = warning
+dotnet_diagnostic.CA1829.severity = warning
+dotnet_diagnostic.CA1860.severity = warning
+dotnet_diagnostic.CA1851.severity = warning
+
+#### 規約 6.5: CancellationToken を呼び出し先に渡す ####
+dotnet_diagnostic.CA2016.severity = warning
+
+#### 規約 5.4.3: ログのメッセージテンプレート ####
+dotnet_diagnostic.CA2254.severity = warning
+# CA1848 は、ログの呼び出しを LoggerMessage（ソース生成）にさせる性能のための規則。
+# 規約 5.6 ではログの性能より記録することを優先し、_logger.LogXxx(...) で書くため、使わない。
+dotnet_diagnostic.CA1848.severity = none
+
+#### 規約 5.1.2: catch (Exception) の制限 ####
+# 規約で認めた場合（最上位のハンドラー・境界でのラップ・ロギングに関わる例外）は、
+# その catch だけ #pragma warning disable CA1031 で抑制し、理由をコメントで書く。
+dotnet_diagnostic.CA1031.severity = warning
+
+#### 規約 6.5: 非同期処理（Microsoft.VisualStudio.Threading.Analyzers） ####
+# .Result・.Wait() の同期待ち
+dotnet_diagnostic.VSTHRD002.severity = warning
+# async ラムダを void を返すデリゲートに渡さない
+dotnet_diagnostic.VSTHRD101.severity = warning
+# 非同期メソッドの中で、同期版のメソッドを呼ばない
+dotnet_diagnostic.VSTHRD103.severity = warning
+# 待機されない Task（規約 5.1.1）
+dotnet_diagnostic.VSTHRD110.severity = warning
+# Task を返すメソッドで null を返さない
+dotnet_diagnostic.VSTHRD114.severity = warning
+# 非同期メソッドの名前を Async で終える
+dotnet_diagnostic.VSTHRD200.severity = warning
+# async void は、規約でイベントハンドラーに限って認めている。
+# VSTHRD100 はイベントハンドラーも検出し、Visual Studio の拡張機能向けの回避策（JoinableTaskFactory）を勧めるため、使わない。
+dotnet_diagnostic.VSTHRD100.severity = none
+# 次は、Visual Studio の拡張機能の JoinableTaskFactory・メインスレッドを前提にした規則のため、使わない。
+dotnet_diagnostic.VSTHRD001.severity = none
+dotnet_diagnostic.VSTHRD003.severity = none
+dotnet_diagnostic.VSTHRD004.severity = none
+dotnet_diagnostic.VSTHRD010.severity = none
+dotnet_diagnostic.VSTHRD011.severity = none
+dotnet_diagnostic.VSTHRD012.severity = none
+dotnet_diagnostic.VSTHRD108.severity = none
+dotnet_diagnostic.VSTHRD109.severity = none

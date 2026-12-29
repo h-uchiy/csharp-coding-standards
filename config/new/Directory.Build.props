@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- null 安全の警告と、XML ドキュメントコメントの欠落（CS1591）をエラーにする -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable;CS1591</WarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- .editorconfig のコードスタイルの規則（IDExxxx）を、IDE だけでなくビルドでも検出する -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>
